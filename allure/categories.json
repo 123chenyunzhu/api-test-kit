@@ -1,0 +1,21 @@
+[
+  {
+    "name": "业务缺陷（断言失败）",
+    "matchedStatuses": ["failed", "broken"],
+    "messageRegex": ".*(?i)(assert|expected|should|必须|应).*"
+  },
+  {
+    "name": "环境问题（服务/数据库不可用）",
+    "matchedStatuses": ["broken", "failed"],
+    "messageRegex": ".*(ConnectionError|ConnectTimeout|ReadTimeout|DbUnavailable|未就绪|Can't connect).*"
+  },
+  {
+    "name": "用例自身问题（脚本/夹具）",
+    "matchedStatuses": ["broken"],
+    "messageRegex": ".*(TypeError|AttributeError|KeyError|ValueError|fixture).*"
+  },
+  {
+    "name": "已验证通过的跳过项",
+    "matchedStatuses": ["skipped"]
+  }
+]
