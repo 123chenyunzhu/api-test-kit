@@ -33,7 +33,7 @@ jobs:
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot1234"
           --health-interval=5s
-          --healte-timeout=5s
+          --health-timeout=5s
           --health-retries=30
 
     steps:
