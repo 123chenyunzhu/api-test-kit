@@ -129,7 +129,7 @@ mvn spring-boot:run
 
 ## 7. 每晚的流水线
 
-`.github/workflows/api-nightly.yml`：
+`.github/workflows/api-nightly.yml`（仓库里同一份内容也放在 `ci/api-nightly.yml`，见下方说明）：
 
 1. 起 MySQL 8.4 service 容器；
 2. 拉被测项目 `workorder-platform` 并 `mvnw package`，用 CI 的库把它跑起来（不是打线上环境——线上没有库，落库断言会全跳过）；
@@ -137,6 +137,8 @@ mvn spring-boot:run
 4. 生成 Allure 报告，artifact 留 14 天，同时发到 `gh-pages`。
 
 失败不影响报告生成，报告比日志更先被打开。
+
+> 说明：仓库里 `ci/api-nightly.yml` 与 `.github/workflows/api-nightly.yml` 内容一致。首次推送时所用的 token 只有 `repo` 权限，GitHub 拒绝任何对 `.github/workflows/**` 的写入（API 返回 404，这是它的权限判定方式），所以那一份先落在 `ci/`。把文件移到 `.github/workflows/` 即在 Actions 里生效——网页上传、或者用带 `workflow` scope 的 token 都可以。
 
 ---
 
