@@ -1,0 +1,8 @@
+feat: 40 条接口+落库断言用例，Allure 报告与每晚流水线
+
+- kit/: 配置、requests 封装、PyMySQL 直连、造数、自签过期票
+- tests/: 鉴权 9 / 建单 9 / 查询分页 8 / 状态机 8 / 幂等与导出 6
+- 12 条用例带 SQL 直查断言，含「不该落库的必须没落」反向断言
+- 并发验收用双请求验证乐观锁只放行一个
+- docs/defect-report.md: 3 个缺陷（LIKE 未转义、建单无幂等、停用后旧 token 仍有效）
+- .github/workflows/api-nightly.yml: 每晚 UTC18 起 MySQL + 后端，跑全量并发布 Allure

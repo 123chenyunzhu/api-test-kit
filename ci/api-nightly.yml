@@ -12,6 +12,9 @@ concurrency:
   group: api-nightly
   cancel-in-progress: false
 
+permissions:
+  contents: write
+
 env:
   SUT_REPO: 123chenyunzhu/workorder-platform
   SUT_REF: main
@@ -45,7 +48,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
 
       - name: 拉被测项目并打包
         run: |

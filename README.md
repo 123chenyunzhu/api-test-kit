@@ -129,7 +129,7 @@ mvn spring-boot:run
 
 ## 7. 每晚的流水线
 
-`.github/workflows/api-nightly.yml`（仓库里同一份内容也放在 `ci/api-nightly.yml`，见下方说明）：
+`.github/workflows/api-nightly.yml`：
 
 1. 起 MySQL 8.4 service 容器；
 2. 拉被测项目 `workorder-platform` 并 `mvnw package`，用 CI 的库把它跑起来（不是打线上环境——线上没有库，落库断言会全跳过）；
@@ -138,7 +138,24 @@ mvn spring-boot:run
 
 失败不影响报告生成，报告比日志更先被打开。
 
-> 说明：仓库里 `ci/api-nightly.yml` 与 `.github/workflows/api-nightly.yml` 内容一致。首次推送时所用的 token 只有 `repo` 权限，GitHub 拒绝任何对 `.github/workflows/**` 的写入（API 返回 404，这是它的权限判定方式），所以那一份先落在 `ci/`。把文件移到 `.github/workflows/` 即在 Actions 里生效——网页上传、或者用带 `workflow` scope 的 token 都可以。
+CI 实跑结果（run #4）：`Initialize containers → 装 JDK → clone + package 被测项目 → 起服务 → 装 Python → pytest → Allure → upload-artifact → gh-pages` 全部通过，只有 pytest 这一步以 exit 1 结束——**4 failed / 36 passed，红的正是下面那 3 个真实缺陷**。也就是说，换一台干净的 runner、全新的 MySQL、重新 clone 的后端，缺陷照样复现，不是因为本机状态脏。
+
+- 在线报告（每次运行覆盖）：https://123chenyunzhu.github.io/api-test-kit/
+- 运行记录：https://github.com/123chenyunzhu/api-test-kit/actions
+
+> `ci/api-nightly.yml` 是同一份工作流的镜像，只为在推送 token 缺 `workflow` scope 时留个可复制的副本，不参与执行——真正生效的只有 `.github/workflows/api-nightly.yml`。
+
+---
+
+## 7.1 这套件跑出的缺陷
+
+三个都不需要改测试才能让它绿，详见 [`docs/defect-report.md`](docs/defect-report.md)：
+
+| 编号 | 一句话 | 严重级 | 卡住的用例 |
+|---|---|---|---|
+| DEF-001 | 关键字搜索里 `%`/`_` 被当通配符，`keyword=%` 返回全表 | 严重 | `test_keyword_percent_is_literal` |
+| DEF-002 | 建单无幂等，同一请求体两次落两行；`Idempotency-Key` 不被识别 | 严重 | `test_duplicate_submit_creates_single_ticket`、`test_idempotency_key_prevents_duplicate` |
+| DEF-003 | 账号停用后旧 JWT 仍可访问业务接口 | 高 | `test_disabled_account_token_rejected` |
 
 ---
 
