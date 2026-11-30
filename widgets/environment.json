@@ -1,0 +1,1 @@
+[{"values":["http://127.0.0.1:8080"],"name":"API"},{"values":["ci"],"name":"ENV"},{"values":["已配置"],"name":"DB"},{"values":["9.2.0"],"name":"PYTEST"},{"values":["2.34.2"],"name":"REQUESTS"}]
