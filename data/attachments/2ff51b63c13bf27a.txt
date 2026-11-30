@@ -1,0 +1,4 @@
+POST http://127.0.0.1:8080/api/auth/login
+-> 200  (70 ms)
+request: {"username": "at-bd299d48", "password": "Temp@12345"}
+response: {"code":0,"message":"ok","data":{"token":"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI2IiwidXNlcm5hbWUiOiJhdC1iZDI5OWQ0OCIsIm5hbWUiOiLkuLTml7botKblj7ciLCJyb2xlIjoiQUdFTlQiLCJpYXQiOjE3OTYwNjUxMDIsImV4cCI6MTc5NjA5MzkwMn0.MCgdFsYeSgD-7E2DKJzxrTqAaDp4Z8UehujfCs7erIA","expiresIn":28800,"user":{"id":6,"username":"at-bd299d48","displayName":"临时账号","role":"AGENT","roleLabel":"处理人","enabled":true}},"traceId":"a0fc159553a148febd7de884a79d4b2d","timestamp":1796065102027}
