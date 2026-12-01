@@ -138,7 +138,7 @@ mvn spring-boot:run
 
 失败不影响报告生成，报告比日志更先被打开。
 
-CI 实跑结果（run #4）：`Initialize containers → 装 JDK → clone + package 被测项目 → 起服务 → 装 Python → pytest → Allure → upload-artifact → gh-pages` 全部通过，只有 pytest 这一步以 exit 1 结束——**4 failed / 36 passed，红的正是下面那 3 个真实缺陷**。也就是说，换一台干净的 runner、全新的 MySQL、重新 clone 的后端，缺陷照样复现，不是因为本机状态脏。
+CI 实跑结果：`Initialize containers → 装 JDK → clone + package 被测项目 → 起服务 → 装 Python → pytest → Allure → upload-artifact → gh-pages` 全链路跑通。修复前 pytest 以 exit 1 结束（**4 failed / 36 passed**，红的正是下面那 3 个真实缺陷，换干净 runner 照样复现）；被测项目修好之后同一套用例 **40 passed**，nightly 转绿。
 
 - 在线报告（每次运行覆盖）：https://123chenyunzhu.github.io/api-test-kit/
 - 运行记录：https://github.com/123chenyunzhu/api-test-kit/actions
@@ -149,13 +149,13 @@ CI 实跑结果（run #4）：`Initialize containers → 装 JDK → clone + pac
 
 ## 7.1 这套件跑出的缺陷
 
-三个都不需要改测试才能让它绿，详见 [`docs/defect-report.md`](docs/defect-report.md)：
+三条都是真跑出来的，修复都在被测项目里，用例一行没改，详见 [`docs/defect-report.md`](docs/defect-report.md)：
 
-| 编号 | 一句话 | 严重级 | 卡住的用例 |
-|---|---|---|---|
-| DEF-001 | 关键字搜索里 `%`/`_` 被当通配符，`keyword=%` 返回全表 | 严重 | `test_keyword_percent_is_literal` |
-| DEF-002 | 建单无幂等，同一请求体两次落两行；`Idempotency-Key` 不被识别 | 严重 | `test_duplicate_submit_creates_single_ticket`、`test_idempotency_key_prevents_duplicate` |
-| DEF-003 | 账号停用后旧 JWT 仍可访问业务接口 | 高 | `test_disabled_account_token_rejected` |
+| 编号 | 一句话 | 严重级 | 卡住的用例 | 修复提交 |
+|---|---|---|---|---|
+| DEF-001 | 关键字搜索里 `%`/`_` 被当通配符，`keyword=%` 返回全表 | 严重 | `test_keyword_percent_is_literal` | `92d8ad1` |
+| DEF-002 | 建单无幂等，同一请求体两次落两行；`Idempotency-Key` 不被识别 | 严重 | `test_duplicate_submit_creates_single_ticket`、`test_idempotency_key_prevents_duplicate` | `92d8ad1` |
+| DEF-003 | 账号停用后旧 JWT 仍可访问业务接口 | 高 | `test_disabled_account_token_rejected` | `510e6da` |
 
 ---
 

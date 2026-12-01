@@ -9,14 +9,17 @@
 | 执行日期 | 2026-11-30 |
 | 范围 | 40 条接口用例（正向 9 / 边界 12 / 鉴权 9 / 分页 4 / 幂等与导出 6），12 条带 SQL 落库断言 |
 | 结果 | 36 通过 · 4 失败 · 0 跳过，失败收敛为 3 个缺陷 |
+| 修复后复测 | **40 通过 · 0 失败**（2026-12-01，被测项目 commit `92d8ad1` + `510e6da`） |
 
 ## 结论
 
 | ID | 标题 | 严重级 | 类型 | 状态 |
 |---|---|---|---|---|
-| DEF-001 | 关键词筛选把 `%`/`_` 当通配符，搜符号等于搜全表 | 中 | 功能 / 输入处理 | 待修复 |
-| DEF-002 | 建单接口没有幂等约束，同一请求提交两次落两张单 | 中 | 功能 / 数据一致性 | 待修复 |
-| DEF-003 | 账号停用后已签发的 token 仍可继续访问业务接口 | 中高 | 安全 / 鉴权 | 待修复 |
+| DEF-001 | 关键词筛选把 `%`/`_` 当通配符，搜符号等于搜全表 | 中 | 功能 / 输入处理 | 已修复 `92d8ad1` |
+| DEF-002 | 建单接口没有幂等约束，同一请求提交两次落两张单 | 中 | 功能 / 数据一致性 | 已修复 `92d8ad1` |
+| DEF-003 | 账号停用后已签发的 token 仍可继续访问业务接口 | 中高 | 安全 / 鉴权 | 已修复 `510e6da` |
+
+> 三个缺陷都已按下面的「修复建议」落地，改完重跑同一套用例：40 条全绿。改的是被测项目（`workorder-platform`），用例一行没动——这是这条链路上最有说服力的一步：用例既能抓出缺陷，也能证明缺陷真的修好了。
 
 ---
 
@@ -73,6 +76,16 @@ static String escapeLike(String raw) {
 ```
 
 或改用 `apply("(title LIKE {0} ESCAPE '\\\\' OR ...)", "%" + escapeLike(kw) + "%")`。
+
+### 修复落地（`92d8ad1`）
+
+新增 `common/LikePattern`，`\` / `%` / `_` 先转义再进 wrapper；工单、客户、用户三处筛选共用这一个口径，不再各写一遍：
+
+```java
+keywordValue = StringUtils.hasText(keyword) ? LikePattern.literal(keyword.trim()) : null;
+```
+
+复测：`keyword=%` 从命中全表变为命中 1 条（库里唯一带 `%` 的标题）。
 
 ### 验证方式
 
@@ -134,6 +147,15 @@ id=10005  no=WO-20261130-0005
 3. 捕获 `DuplicateKeyException`，查出已有单原样返回；
 4. 没有幂等键时，退一步做 60 秒窗口去重（同 `requester_id + title + description`），至少挡住连点。
 
+### 修复落地（`92d8ad1`）
+
+- `V3__ticket_idempotency.sql`：`ticket.client_request_id` + 唯一索引 `(requester_id, client_request_id)`，NULL 允许多行，老客户端不受影响；
+- 建单接口读 `Idempotency-Key`，撞键时把已有单据原样返回（200 + 同一 id）；
+- 没带键的老客户端退一步：60 秒窗口内「同报单人 + 同标题 + 同描述」视为重放；
+- 并发下两个请求都过了查重时，唯一索引只放行一个，另一个捕获 `DuplicateKeyException` 后返回赢家。
+
+复测：两条用例都从「库里 2 行」变为 1 行，第二次请求返回同一张单的详情。
+
 ### 验证方式
 
 ```powershell
@@ -192,6 +214,19 @@ python -m pytest tests/test_05_idempotency_export.py -k duplicate
 2. 过滤器里对 `enabled=false` 直接拒绝（同样一次查询，最直观）；
 3. Redis 维护 jti 黑名单 + 停用时写入，适合多实例；
 4. 短期兜底：把 `app.jwt.ttl` 压到 30 分钟并配 refresh token。
+
+### 修复落地（`510e6da`）
+
+`JwtAuthenticationFilter` 验签之后再回查一次账号状态，`enabled=false` 或账号已不存在时不建立登录态，落到匿名由 entry point 回 401：
+
+```java
+private boolean isActive(AuthUser user) {
+    User current = userMapper.selectById(user.id());
+    return current != null && Boolean.TRUE.equals(current.getEnabled());
+}
+```
+
+代价是每个已认证请求多一次主键查询；换来的是停用、删号对旧 token 立刻生效。单测补了一条回归：停用账号的 token 不会建立登录态。
 
 ### 验证方式
 
